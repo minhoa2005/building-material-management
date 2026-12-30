@@ -166,15 +166,13 @@ export async function locationContents(
       });
   }
   for (const row of reservations) {
-    result
-      .get(String(row.locationId))
-      ?.reserved.push({
-        product: byId.get(String(row.productId)),
-        quantityBase: row.openQty.toFixed(),
-        taskId: row.taskId,
-        taskKind: row.taskKind,
-        expiresAt: row.expiresAt,
-      });
+    result.get(String(row.locationId))?.reserved.push({
+      product: byId.get(String(row.productId)),
+      quantityBase: row.openQty.toFixed(),
+      taskId: row.taskId,
+      taskKind: row.taskKind,
+      expiresAt: row.expiresAt,
+    });
   }
   return result;
 }

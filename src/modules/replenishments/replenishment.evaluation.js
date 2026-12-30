@@ -248,9 +248,7 @@ async function incomingPurchaseOrders(
 
 async function committedOrderIdSet(balances, session) {
   const heldOrderIds = [
-    ...new Set(
-      balances.flatMap((row) => [...(row.salesHolds?.keys() ?? [])]),
-    ),
+    ...new Set(balances.flatMap((row) => [...(row.salesHolds?.keys() ?? [])])),
   ];
   if (!heldOrderIds.length) return new Set();
   const ids = await m.CustomerRequest.distinct("_id", {
@@ -327,7 +325,13 @@ export async function availableStocks(pairs, session) {
   );
   const committedOrdersSet = await committedOrderIdSet(balances, session);
   const committed = await committedByProduct(productIds, session);
-  for (const { productId, warehouseId, blocked, free, salesHolds } of balances) {
+  for (const {
+    productId,
+    warehouseId,
+    blocked,
+    free,
+    salesHolds,
+  } of balances) {
     const pairKey = key(productId, warehouseId);
     if (blocked || !result.has(pairKey)) continue;
     const usable = positive(
@@ -360,7 +364,12 @@ async function otherWarehouseOptions(
   let total = exact("0"),
     restricted = exact("0");
   for (const warehouse of warehouses) {
-    const qty = await rawAvailableStock(productId, warehouse._id, lotId, session);
+    const qty = await rawAvailableStock(
+      productId,
+      warehouse._id,
+      lotId,
+      session,
+    );
     if (!qty.gt(0)) continue;
     total = total.plus(qty);
     if (canAccessWarehouse(user, warehouse._id))

@@ -237,19 +237,30 @@ export async function pendingTaskLines(balanceIds, session, excludeTaskId) {
     ...(excludeTaskId && { _id: { $ne: excludeTaskId } }),
     workflowStatus: { $in: ["OPEN", "DRAFT", "PARTIAL"] },
     "items.details.sourceBalanceId": { $in: balanceIds },
-  }).select("documentNo workflowStatus header.taskKind items._id items.details.sourceBalanceId items.details.toLocationId items.qtyBase")
-    .session(session).lean();
+  })
+    .select(
+      "documentNo workflowStatus header.taskKind items._id items.details.sourceBalanceId items.details.toLocationId items.qtyBase",
+    )
+    .session(session)
+    .lean();
   if (!tasks.length) return [];
   const transactions = await StockTransaction.find({
     sourceType: "transfer_orders",
     sourceId: { $in: tasks.map((t) => t._id) },
-  }).select("sourceId movements").session(session).lean();
+  })
+    .select("sourceId movements")
+    .session(session)
+    .lean();
   const moved = new Map();
-  const key = (task, line, balance) => JSON.stringify([task, line, balance].map(String));
+  const key = (task, line, balance) =>
+    JSON.stringify([task, line, balance].map(String));
   for (const tx of transactions) {
     for (const move of tx.movements) {
       const id = key(tx.sourceId, move.sourceLineId, move.fromBalanceId);
-      moved.set(id, (moved.get(id) ?? exact("0")).plus(String(move.quantityBase)));
+      moved.set(
+        id,
+        (moved.get(id) ?? exact("0")).plus(String(move.quantityBase)),
+      );
     }
   }
   const wanted = new Set(balanceIds.map(String));
@@ -258,8 +269,14 @@ export async function pendingTaskLines(balanceIds, session, excludeTaskId) {
     for (const item of task.items) {
       const balanceId = item.details?.sourceBalanceId;
       if (!wanted.has(String(balanceId))) continue;
-      const actual = moved.get(key(task._id, item._id, balanceId)) ?? exact("0");
-      lines.push({ task, item, balanceId, remaining: exact(item.qtyBase).minus(actual) });
+      const actual =
+        moved.get(key(task._id, item._id, balanceId)) ?? exact("0");
+      lines.push({
+        task,
+        item,
+        balanceId,
+        remaining: exact(item.qtyBase).minus(actual),
+      });
     }
   }
   return lines;
@@ -282,9 +299,7 @@ export async function freeQuantity(balance, session, excludeTaskId) {
     session,
     excludeTaskId,
   );
-  return exact(balance.quantityBase)
-    .minus(reserved)
-    .minus(pending);
+  return exact(balance.quantityBase).minus(reserved).minus(pending);
 }
 // Tính lượng tồn rảnh (Map balanceId -> Decimal) theo lô cho nhiều balance bằng số query cố định, nhận session để dùng được trong transaction
 // (khác với freeQuantities ở stock-availability-read.js chỉ phục vụ luồng đọc không nhận session).
@@ -367,9 +382,7 @@ export async function freeQuantities(balances, session) {
       : exact("0");
     result.set(
       String(balance._id),
-      exact(balance.quantityBase)
-        .minus(reserved)
-        .minus(unreservedPending),
+      exact(balance.quantityBase).minus(reserved).minus(unreservedPending),
     );
   }
   return result;
@@ -834,12 +847,7 @@ export async function moveStock(
     session,
     excludeTaskId,
   );
-  if (
-    amount
-      .plus(pending)
-      .plus(reservedAtSource)
-      .gt(from)
-  )
+  if (amount.plus(pending).plus(reservedAtSource).gt(from))
     throw validationError("Tồn đã được giữ hoặc lập lệnh khác");
   // portionIds limits the split to the portions of one source line (e.g. one receipt line in a shared receiving balance).
   const inPool = (row) =>

@@ -30,8 +30,14 @@ export function committedOrders(productIds, session, excludeOrderId) {
     .lean();
 }
 
+/**
+ * Tính số lượng xuất ròng theo từng dòng yêu cầu khách hàng bằng cách
+ * lấy tổng lượng xuất trừ lượng đã nhập lại do giao hàng không thành công.
+ * Trả về Map có khóa là ID dòng yêu cầu và giá trị là số lượng theo đơn vị cơ sở.
+ */
 export async function netIssuedByLine(issues, session) {
   const posted = issues.filter((issue) => issue.workflowStatus === "POSTED");
+  // Dòng nhập lại tham chiếu đến dòng xuất, nên cần tra ngược về dòng yêu cầu gốc.
   const issueToOrderLine = new Map(
     posted.flatMap((issue) =>
       issue.items
@@ -39,6 +45,8 @@ export async function netIssuedByLine(issues, session) {
         .map((row) => [String(row._id), String(row.customerRequestItemId)]),
     ),
   );
+
+  // Chỉ lấy lượng xuất (fromBalanceId) và nhập lại (toBalanceId) từ các bút toán còn hiệu lực.
   const issued = await effectiveQuantities(posted, session, {
     direction: "fromBalanceId",
   });
@@ -54,7 +62,6 @@ export async function netIssuedByLine(issues, session) {
   const returned = await effectiveQuantities(receipts, session, {
     direction: "toBalanceId",
   });
-
   const result = new Map();
   for (const issue of issues)
     for (const row of issue.items) {
