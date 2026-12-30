@@ -6,7 +6,7 @@
   "keep_vars": true,
   "vars": {
     "NODE_ENV": "production",
-    "APP_URL": "https://wmsd.tanthuong.workers.dev"
+    "APP_URL": "https://building-material-management-fe.minhsoc5.workers.dev/"
   },
   "durable_objects": {
     "bindings": [{ "name": "BACKEND", "class_name": "Backend" }]
