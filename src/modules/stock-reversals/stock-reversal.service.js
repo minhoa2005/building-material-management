@@ -373,7 +373,11 @@ export function reverseReceipt(user, id, input, kind = "GR_PURCHASE") {
       reversal.postedBy = actor._id;
       reversal.postedAt = new Date();
       await reversal.save({ session });
-      await notifyStockLoss(posting, `Đảo phiếu nhập ${receipt.documentNo}`, session);
+      await notifyStockLoss(
+        posting,
+        `Đảo phiếu nhập ${receipt.documentNo}`,
+        session,
+      );
       return {
         document: reversal,
         stockTransactionId: posting._id,

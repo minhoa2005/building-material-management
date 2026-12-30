@@ -4,7 +4,9 @@ const pending = new Map();
 export function shareRead(parts, load) {
   const key = JSON.stringify(parts);
   if (!pending.has(key)) {
-    const request = Promise.resolve().then(load).finally(() => pending.delete(key));
+    const request = Promise.resolve()
+      .then(load)
+      .finally(() => pending.delete(key));
     pending.set(key, request);
   }
   return pending.get(key);

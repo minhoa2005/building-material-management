@@ -46,11 +46,15 @@ export async function listCustomerRequests(user, query) {
   const filter = await customerRequestScopeFilter(user);
   if (query.q) {
     const pattern = new RegExp(escapeRegex(query.q), "i");
-    filter.$and = [{ $or: [
-      { documentNo: pattern },
-      { "header.customerName": pattern },
-      { "header.customerPhone": pattern },
-    ] }];
+    filter.$and = [
+      {
+        $or: [
+          { documentNo: pattern },
+          { "header.customerName": pattern },
+          { "header.customerPhone": pattern },
+        ],
+      },
+    ];
   }
   if (query.status) {
     const statuses = query.status.split(",");
@@ -251,7 +255,9 @@ export async function getCustomerRequest(user, id) {
     const replenishment = await ReplenishmentRequest.findOne(
       currentSalesReplenishmentFilter(order._id),
     )
-      .select("documentNo workflowStatus header.warehouseId header.submittedAt createdBy")
+      .select(
+        "documentNo workflowStatus header.warehouseId header.submittedAt createdBy",
+      )
       .session(session)
       .lean();
     result.hasReplenishment = Boolean(replenishment);

@@ -19,7 +19,10 @@ import {
 import { currentRole } from "../../shared/utils/userRole.js";
 import { dto, serialize } from "../../shared/utils/persistence.js";
 import { escapeRegex, calendarDateRange } from "../../shared/utils/domain.js";
-import { findProductIdsBySkuOrName, skuOrNamePattern } from "../../shared/utils/product-search.js";
+import {
+  findProductIdsBySkuOrName,
+  skuOrNamePattern,
+} from "../../shared/utils/product-search.js";
 import { same } from "../../shared/utils/document-command.js";
 import {
   addFallbackPiecesPerCarton,
@@ -481,10 +484,12 @@ async function purchaseOrderSearch(text) {
   ];
   if (requestIds.length) {
     // Cancellation clears the active link, but the order and its lines retain their sources.
-    const requestSource = { $elemMatch: {
-      subjectCollection: "replenishment_requests",
-      documentId: { $in: requestIds },
-    } };
+    const requestSource = {
+      $elemMatch: {
+        subjectCollection: "replenishment_requests",
+        documentId: { $in: requestIds },
+      },
+    };
     matches.push(
       { replenishmentRequestId: { $in: requestIds } },
       { sources: requestSource },
@@ -512,7 +517,11 @@ export async function listPurchaseOrders(user, query) {
   if (expected) filter["header.expectedOn"] = expected;
   const { page, limit, outstanding } = query;
   if (outstanding === "UNKNOWN") return { items: [], total: 0, page, limit };
-  if (query.search) filter.$and = [...(filter.$and ?? []), { $or: await purchaseOrderSearch(query.search) }];
+  if (query.search)
+    filter.$and = [
+      ...(filter.$and ?? []),
+      { $or: await purchaseOrderSearch(query.search) },
+    ];
   if (query.skuOrName) {
     const productIds = await findProductIdsBySkuOrName(query.skuOrName);
     if (!productIds.length) return { items: [], total: 0, page, limit };
